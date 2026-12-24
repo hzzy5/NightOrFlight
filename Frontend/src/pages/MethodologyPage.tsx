@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getMeta } from '../api/client'
+import { SkyScene } from '../components/scene/SkyScene'
 import { Button } from '../components/ui/Button'
 import { Icon } from '../components/ui/Icon'
 import { useLanguage } from '../i18n/useLanguage'
@@ -27,6 +28,7 @@ export function MethodologyPage() {
 
   return (
     <main className="site-main info-page">
+      <SkyScene variant="sky" />
       <div className="info-hero">
         <h1>{t.methodology.title}</h1>
         {meta && (

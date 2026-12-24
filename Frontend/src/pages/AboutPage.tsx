@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { SkyScene } from '../components/scene/SkyScene'
 import { Button } from '../components/ui/Button'
 import { Icon } from '../components/ui/Icon'
 import { useLanguage } from '../i18n/useLanguage'
@@ -9,6 +10,7 @@ export function AboutPage() {
 
   return (
     <main className="site-main info-page">
+      <SkyScene variant="sky" />
       <div className="info-hero">
         <h1>{t.about.title}</h1>
         <span>{t.about.intro}</span>

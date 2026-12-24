@@ -12,6 +12,7 @@ export type IconName =
   | 'locate'
   | 'menu'
   | 'moon'
+  | 'sun'
   | 'route'
   | 'database'
   | 'maximize'
@@ -60,6 +61,12 @@ const ICON_PATHS: Record<IconName, ReactNode> = {
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   moon: <path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" />
+    </>
+  ),
   route: (
     <>
       <circle cx="6" cy="18" r="2" />

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../i18n/useLanguage'
+import { useTheme } from '../../theme/useTheme'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
 import { Wordmark } from '../ui/Wordmark'
@@ -8,6 +9,7 @@ import { Wordmark } from '../ui/Wordmark'
 export function Topbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { lang, setLang, t } = useLanguage()
+  const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -87,7 +89,15 @@ export function Topbar() {
           )}
         </button>
 
-        <Button onClick={handleCompareClick}>{t.nav.cta}</Button>
+        <Button
+          kind="ghost"
+          onClick={toggleTheme}
+          ariaLabel={theme === 'dark' ? t.nav.toLight : t.nav.toDark}
+        >
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+        </Button>
+
+        <Button className="nav-cta" onClick={handleCompareClick}>{t.nav.cta}</Button>
 
         <Button
           kind="icon"

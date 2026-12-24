@@ -9,10 +9,13 @@ import {
   GeoJSONSource,
   LngLatBounds,
   Map as MapLibreMap,
+  Marker,
   type MapLayerMouseEvent,
 } from 'maplibre-gl'
 import type { Feature, FeatureCollection } from 'geojson'
+import type { Theme } from '../../theme/useTheme'
 import type { CompareResponse, Connection, Station } from '../../types/api'
+import { pointAlong, type LngLat } from './pointAlong'
 
 export interface EuropeMapHandle {
   zoomIn: () => void
@@ -23,6 +26,8 @@ export interface EuropeMapHandle {
 }
 
 interface EuropeMapProps {
+  /** Colours are baked into the map style: remount with a new key to change theme */
+  theme: Theme
   stations: Station[]
   connections: Connection[]
   startStation: Station | null
@@ -34,7 +39,33 @@ interface EuropeMapProps {
 
 const DEFAULT_CENTER: [number, number] = [10.8, 49.8]
 const DEFAULT_ZOOM = 4.35
-const OPENFREEMAP_POSITRON_STYLE = 'https://tiles.openfreemap.org/styles/positron'
+
+const MAP_THEMES = {
+  dark: {
+    style: 'https://tiles.openfreemap.org/styles/dark',
+    ink: '#eaf0ff',
+    paper: '#14213f',
+    rail: '#ffc85c',
+    railMuted: '#8b7a55',
+    flight: '#a9c4ff',
+    tint: { land: '#1a294b', water: '#0c152c' },
+  },
+  light: {
+    style: 'https://tiles.openfreemap.org/styles/positron',
+    ink: '#0b0b0c',
+    paper: '#ffffff',
+    rail: '#1f7a4d',
+    railMuted: '#9fb0a6',
+    flight: '#3d3d3f',
+    tint: null,
+  },
+} as const
+
+// One flight takes this long on the map; the train runs to the same scale
+const FLIGHT_LAP_MS = 4000
+
+const PLANE_MARKER =
+  '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 1.5c1 0 1.7 1.2 1.7 2.8V9l8.3 5v2l-8.3-2.5V19l2.5 2v1.5L12 21.5l-4.2 1V21l2.5-2v-5.500L2 16v-2l8.3-5V4.3c0-1.600.7-2.800 1.700-2.800Z"/></svg>'
 
 function buildFlightArc(
   fromLon: number,
@@ -71,6 +102,7 @@ function emptyFeatureCollection(): FeatureCollection {
 
 export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function EuropeMap(
   {
+    theme,
     stations,
     connections,
     startStation,
@@ -116,9 +148,10 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
     const container = containerRef.current
     if (!container) return
 
+    const colors = MAP_THEMES[theme]
     const map = new MapLibreMap({
       container,
-      style: OPENFREEMAP_POSITRON_STYLE,
+      style: colors.style,
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       minZoom: 3,
@@ -129,6 +162,17 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
     mapRef.current = map
 
     map.on('load', () => {
+      // The dark base map is neutral grey; shift it to the site's night blue
+      if (colors.tint) {
+        for (const layer of map.getStyle().layers) {
+          if (layer.type === 'background') {
+            map.setPaintProperty(layer.id, 'background-color', colors.tint.land)
+          } else if (layer.type === 'fill' && layer['source-layer'] === 'water') {
+            map.setPaintProperty(layer.id, 'fill-color', colors.tint.water)
+          }
+        }
+      }
+
       map.addSource('rail-routes', { type: 'geojson', data: emptyFeatureCollection() })
       map.addSource('flight-route', { type: 'geojson', data: emptyFeatureCollection() })
       map.addSource('airports', { type: 'geojson', data: emptyFeatureCollection() })
@@ -142,7 +186,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
         filter: ['==', ['get', 'active'], false],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#9fb0a6',
+          'line-color': colors.railMuted,
           'line-width': 2.5,
           'line-opacity': 0.65,
         },
@@ -156,7 +200,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
         filter: ['==', ['get', 'active'], true],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#1f7a4d',
+          'line-color': colors.rail,
           'line-width': ['case', ['==', ['get', 'selected'], true], 4.5, 3.2],
           'line-opacity': 0.95,
         },
@@ -181,7 +225,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
         source: 'flight-route',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#3d3d3f',
+          'line-color': colors.flight,
           'line-width': 2.5,
           'line-dasharray': [3, 3],
         },
@@ -194,8 +238,8 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
         source: 'airports',
         paint: {
           'circle-radius': 5,
-          'circle-color': '#ffffff',
-          'circle-stroke-color': '#0b0b0c',
+          'circle-color': colors.paper,
+          'circle-stroke-color': colors.ink,
           'circle-stroke-width': 2,
         },
       })
@@ -212,8 +256,8 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
           'text-anchor': 'top',
         },
         paint: {
-          'text-color': '#0b0b0c',
-          'text-halo-color': '#ffffff',
+          'text-color': colors.ink,
+          'text-halo-color': colors.paper,
           'text-halo-width': 2,
         },
       })
@@ -225,8 +269,8 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
         source: 'stations',
         paint: {
           'circle-radius': ['case', ['==', ['get', 'active'], true], 9, 6.5],
-          'circle-color': '#ffffff',
-          'circle-stroke-color': ['case', ['==', ['get', 'active'], true], '#1f7a4d', '#0b0b0c'],
+          'circle-color': colors.paper,
+          'circle-stroke-color': ['case', ['==', ['get', 'active'], true], colors.rail, colors.ink],
           'circle-stroke-width': ['case', ['==', ['get', 'active'], true], 3, 1.6],
           'circle-opacity': ['case', ['==', ['get', 'faded'], true], 0.35, 1],
           'circle-stroke-opacity': ['case', ['==', ['get', 'faded'], true], 0.35, 1],
@@ -240,7 +284,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
         source: 'stations',
         paint: {
           'circle-radius': ['case', ['==', ['get', 'active'], true], 3.5, 2.5],
-          'circle-color': ['case', ['==', ['get', 'active'], true], '#1f7a4d', '#0b0b0c'],
+          'circle-color': ['case', ['==', ['get', 'active'], true], colors.rail, colors.ink],
           'circle-opacity': ['case', ['==', ['get', 'faded'], true], 0.35, 1],
         },
       })
@@ -259,8 +303,8 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
           'text-allow-overlap': false,
         },
         paint: {
-          'text-color': '#0b0b0c',
-          'text-halo-color': '#f4f6f4',
+          'text-color': colors.ink,
+          'text-halo-color': colors.paper,
           'text-halo-width': 2,
           'text-opacity': ['case', ['==', ['get', 'faded'], true], 0.4, 1],
         },
@@ -298,7 +342,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
       map.remove()
       mapRef.current = null
     }
-  }, [])
+  }, [theme])
 
   // Update GeoJSON data whenever selection or connections change
   useEffect(() => {
@@ -401,6 +445,69 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
       airportsSource?.setData(emptyFeatureCollection())
     }
   }, [mapReady, stations, connections, startStation, destinationStation, comparison])
+
+  // Send a plane and a train along the selected route, both running to the same time scale
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady || !comparison) return
+
+    const { train, flight } = comparison
+    const railPath = train.stops.map((stop): LngLat => [stop.lon, stop.lat])
+    const flightPath = flight.available
+      ? buildFlightArc(
+          flight.from_airport.lon,
+          flight.from_airport.lat,
+          flight.to_airport.lon,
+          flight.to_airport.lat,
+        )
+      : null
+    if (railPath.length < 2) return
+
+    const trainElement = document.createElement('div')
+    trainElement.className = 'map-train'
+    const trainMarker = new Marker({ element: trainElement }).setLngLat(railPath[0]).addTo(map)
+
+    let planeMarker: Marker | null = null
+    if (flightPath) {
+      const planeElement = document.createElement('div')
+      planeElement.className = 'map-plane'
+      planeElement.innerHTML = PLANE_MARKER
+      planeMarker = new Marker({ element: planeElement, rotationAlignment: 'map' })
+        .setLngLat(flightPath[0])
+        .addTo(map)
+    }
+
+    const trainLapMs = flightPath
+      ? FLIGHT_LAP_MS * (train.duration_minutes / flight.duration_minutes)
+      : FLIGHT_LAP_MS * 6
+
+    const place = (trainProgress: number, planeProgress: number) => {
+      trainMarker.setLngLat(pointAlong(railPath, trainProgress).position)
+      if (planeMarker && flightPath) {
+        const { position, bearing } = pointAlong(flightPath, planeProgress)
+        planeMarker.setLngLat(position).setRotation(bearing)
+      }
+    }
+
+    let frame = 0
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      place(0.5, 0.5)
+    } else {
+      const startedAt = performance.now()
+      const tick = (now: number) => {
+        const elapsed = Math.max(0, now - startedAt)
+        place((elapsed / trainLapMs) % 1, (elapsed / FLIGHT_LAP_MS) % 1)
+        frame = requestAnimationFrame(tick)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+
+    return () => {
+      cancelAnimationFrame(frame)
+      trainMarker.remove()
+      planeMarker?.remove()
+    }
+  }, [mapReady, comparison])
 
   // Fit bounds cleanly when a full route is selected
   useEffect(() => {

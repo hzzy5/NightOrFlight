@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
-import heroOrbits from '../assets/hero-orbits.png'
 import { CompareSection } from '../components/compare/CompareSection'
 import { MapExperience } from '../components/map/MapExperience'
+import { SkyScene } from '../components/scene/SkyScene'
+import { TrainPass } from '../components/scene/TrainPass'
 import { Icon } from '../components/ui/Icon'
 import { useLanguage } from '../i18n/useLanguage'
 import type { CompareResponse } from '../types/api'
@@ -29,7 +30,7 @@ export function HomePage() {
   return (
     <main className="site-main">
       <section className="hero">
-        <img className="hero-map-lines" src={heroOrbits} alt="" aria-hidden="true" />
+        <SkyScene />
         <div className="hero-inner">
           <h1>
             {t.hero.titleLine1}
@@ -58,6 +59,8 @@ export function HomePage() {
       {showCompare && comparison && (
         <CompareSection data={comparison} onClose={() => setShowCompare(false)} />
       )}
+
+      <TrainPass />
 
       <section className="impact-section">
         <div className="impact-copy">

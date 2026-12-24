@@ -8,6 +8,8 @@ export interface Translations {
     cta: string
     openMenu: string
     closeMenu: string
+    toLight: string
+    toDark: string
   }
   hero: {
     titleLine1: string
@@ -135,6 +137,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cta: 'Reise vergleichen',
       openMenu: 'Menü öffnen',
       closeMenu: 'Menü schließen',
+      toLight: 'Tagansicht einschalten',
+      toDark: 'Nachtansicht einschalten',
     },
     hero: {
       titleLine1: 'Nachtzug oder Flug?',
@@ -318,6 +322,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cta: 'Compare trip',
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
+      toLight: 'Switch to day view',
+      toDark: 'Switch to night view',
     },
     hero: {
       titleLine1: 'Night train or flight?',
