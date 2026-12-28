@@ -40,6 +40,37 @@ interface EuropeMapProps {
 const DEFAULT_CENTER: [number, number] = [10.8, 49.8]
 const DEFAULT_ZOOM = 4.35
 
+// Limits panning to Europe: [west, south], [east, north].
+// Wider than the continent so routes at the edge still fit next to the search panel.
+const EUROPE_BOUNDS: [[number, number], [number, number]] = [
+  [-32, 30],
+  [52, 73],
+]
+
+// Base map content that does not help when comparing routes
+const HIDDEN_SOURCE_LAYERS = new Set([
+  'transportation',
+  'transportation_name',
+  'aeroway',
+  'aerodrome_label',
+  'building',
+  'landuse',
+  'landcover',
+  'park',
+  'waterway',
+  'water_name',
+])
+
+// Region borders, in the dark and in the light style
+const HIDDEN_LAYER_IDS = new Set(['boundary_state', 'boundary_3'])
+
+/** Keeps land, water, country borders and the names of countries and cities */
+function isBaseLayerHidden(id: string, sourceLayer: string | undefined): boolean {
+  if (HIDDEN_LAYER_IDS.has(id)) return true
+  if (sourceLayer === 'place') return !id.includes('country') && !id.includes('city')
+  return sourceLayer !== undefined && HIDDEN_SOURCE_LAYERS.has(sourceLayer)
+}
+
 const MAP_THEMES = {
   dark: {
     style: 'https://tiles.openfreemap.org/styles/dark',
@@ -156,23 +187,39 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
       zoom: DEFAULT_ZOOM,
       minZoom: 3,
       maxZoom: 11,
+      maxBounds: EUROPE_BOUNDS,
+      renderWorldCopies: false,
       attributionControl: false,
+      // The wheel belongs to the page until the map has been clicked, one finger always does
+      scrollZoom: false,
+      cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
+      locale: document.documentElement.lang.startsWith('de')
+        ? { 'CooperativeGesturesHandler.MobileHelpText': 'Karte mit zwei Fingern bewegen' }
+        : undefined,
     })
+    const zoomWithWheel = () => map.scrollZoom.enable()
+    const scrollWithWheel = () => map.scrollZoom.disable()
+    container.addEventListener('pointerdown', zoomWithWheel)
+    container.addEventListener('pointerleave', scrollWithWheel)
 
     mapRef.current = map
 
-    map.on('load', () => {
-      // The dark base map is neutral grey; shift it to the site's night blue
-      if (colors.tint) {
-        for (const layer of map.getStyle().layers) {
-          if (layer.type === 'background') {
-            map.setPaintProperty(layer.id, 'background-color', colors.tint.land)
-          } else if (layer.type === 'fill' && layer['source-layer'] === 'water') {
-            map.setPaintProperty(layer.id, 'fill-color', colors.tint.water)
-          }
+    // Adjust the base map as soon as its style is known, before it is drawn
+    map.once('style.load', () => {
+      for (const layer of map.getStyle().layers) {
+        const sourceLayer = 'source-layer' in layer ? layer['source-layer'] : undefined
+        if (isBaseLayerHidden(layer.id, sourceLayer)) {
+          map.setLayoutProperty(layer.id, 'visibility', 'none')
+        } else if (colors.tint && layer.type === 'background') {
+          // The dark base map is neutral grey; shift it to the site's night blue
+          map.setPaintProperty(layer.id, 'background-color', colors.tint.land)
+        } else if (colors.tint && layer.type === 'fill' && sourceLayer === 'water') {
+          map.setPaintProperty(layer.id, 'fill-color', colors.tint.water)
         }
       }
+    })
 
+    map.on('load', () => {
       map.addSource('rail-routes', { type: 'geojson', data: emptyFeatureCollection() })
       map.addSource('flight-route', { type: 'geojson', data: emptyFeatureCollection() })
       map.addSource('airports', { type: 'geojson', data: emptyFeatureCollection() })
@@ -339,6 +386,8 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
 
     return () => {
       setMapReady(false)
+      container.removeEventListener('pointerdown', zoomWithWheel)
+      container.removeEventListener('pointerleave', scrollWithWheel)
       map.remove()
       mapRef.current = null
     }
