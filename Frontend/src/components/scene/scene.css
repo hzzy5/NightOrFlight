@@ -3,25 +3,33 @@
  * pixels, so wheels meet rails at any size. Track tile: 48 x 11 m, train: 119 x 6.4 m.
  */
 :root {
-  --img-plane: url('../../assets/scene/plane-day.webp');
+  --img-jet: url('../../assets/scene/plane-jet-day.webp');
+  --img-jumbo: url('../../assets/scene/plane-jumbo-day.webp');
+  --img-prop: url('../../assets/scene/plane-prop-day.webp');
+  --img-biz: url('../../assets/scene/plane-biz-day.webp');
   --img-train: url('../../assets/scene/train-day.webp');
   --img-track: url('../../assets/scene/track-day.webp');
+  --img-palms: url('../../assets/scene/palms-day.webp');
   --img-land: url('../../assets/scene/land-day.webp');
   --night: 0;
-  --cloud-opacity: 0.85;
 }
 :root[data-theme='dark'] {
-  --img-plane: url('../../assets/scene/plane-night.webp');
+  --img-jet: url('../../assets/scene/plane-jet-night.webp');
+  --img-jumbo: url('../../assets/scene/plane-jumbo-night.webp');
+  --img-prop: url('../../assets/scene/plane-prop-night.webp');
+  --img-biz: url('../../assets/scene/plane-biz-night.webp');
   --img-train: url('../../assets/scene/train-night.webp');
   --img-track: url('../../assets/scene/track-night.webp');
+  --img-palms: url('../../assets/scene/palms-night.webp');
   --img-land: url('../../assets/scene/land-night.webp');
   --night: 1;
-  --cloud-opacity: 0.16;
 }
 
 .scene {
   --away: 0;
   --m: 16px;
+  --coast-width: max(100cqw, 1300px);
+  --coast-bottom: calc(var(--m) * 8.2);
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -51,6 +59,34 @@
 }
 .layer--land {
   --lag: 0.2;
+}
+/* The near plane stays in the window for as long as the scene does */
+.layer--air {
+  --lag: 0.32;
+}
+/*
+ * Where the browser can, it moves the layers itself, exactly in step with the page. Not in Safari
+ * (the only one that knows the font keyword): it may drop pictures inside layers moved this way.
+ */
+@supports (animation-timeline: scroll()) and (not (font: -apple-system-body)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .layer {
+      animation: lag linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 100cqh;
+    }
+  }
+}
+@keyframes lag {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, calc(var(--lag) * 100cqh), 0);
+  }
+}
+.scene[data-resting] :is(.plane, .train, .palm) {
+  animation-play-state: paused;
 }
 
 .scene-stars {
@@ -86,15 +122,101 @@
   box-shadow: 0 0 80px 10px rgba(196, 214, 255, 0.16);
 }
 
-.scene-clouds {
+.live-canvas {
   position: absolute;
-  top: 4%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Everything drawn live fades in over a prepared picture once its own first one is ready */
+.live-canvas {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.live-canvas[data-ready] {
+  opacity: 1;
+}
+/*
+ * Prepared pictures of sky, clouds and sea, drawn by the same shaders. They cover the width of the
+ * coast; sky and clouds stand on the horizon, the sea hangs below it.
+ */
+.scene-poster {
+  --horizon: calc(var(--coast-bottom) + var(--coast-width) * 620 / 2880 * 0.2905);
+  position: absolute;
+  bottom: var(--horizon);
+  left: 50%;
+  width: var(--coast-width);
+  max-width: none;
+  aspect-ratio: 2 / 1.4;
+  transform: translateX(-50%);
+}
+.scene--sky .scene-poster {
+  --horizon: -25cqh;
+}
+.scene-poster--clouds {
+  transition: opacity 0.9s ease;
+}
+.live-canvas[data-ready] + .scene-poster--clouds {
+  opacity: 0;
+}
+.scene-sea {
+  position: absolute;
+  top: 0;
   left: 0;
-  width: calc(100% + 1900px);
-  height: 412px;
-  background: url('../../assets/scene/clouds.webp') 0 0 / 1900px 100% repeat-x;
-  opacity: var(--cloud-opacity);
-  animation: drift 240s linear infinite;
+  width: 100%;
+  max-width: none;
+  aspect-ratio: 2 / 0.42;
+}
+/* Birds stay between the subline and the shore; a smaller canvas is cheaper to redraw */
+.live-canvas--birds {
+  top: 42%;
+  bottom: auto;
+  height: 38%;
+}
+
+/* Models: picture, size compared with the jet, positions of lights and contrails */
+.plane--jet {
+  --img-plane: var(--img-jet);
+  --beacon-x: 53.4%;
+  --beacon-y: 65.6%;
+  --strobe-x: 16.1%;
+  --strobe-y: 27.5%;
+  --trail-one: 60.5%;
+  --trail-two: 67.5%;
+  --trail-start: 74%;
+}
+.plane--jumbo {
+  --img-plane: var(--img-jumbo);
+  --beacon-x: 53.1%;
+  --beacon-y: 63.3%;
+  --strobe-x: 12.6%;
+  --strobe-y: 27.5%;
+  --trail-one: 53.5%;
+  --trail-two: 62%;
+  --trail-start: 76%;
+}
+.plane--prop {
+  --img-plane: var(--img-prop);
+  --beacon-x: 50.3%;
+  --beacon-y: 68.5%;
+  --strobe-x: 27.3%;
+  --strobe-y: 17.6%;
+  --trail-one: 43%;
+  --trail-two: 51.6%;
+  --trail-start: 72%;
+}
+.plane--biz {
+  --img-plane: var(--img-biz);
+  --beacon-x: 57.9%;
+  --beacon-y: 66.9%;
+  --strobe-x: 14.2%;
+  --strobe-y: 35.2%;
+  --trail-one: 50.5%;
+  --trail-two: 56%;
+  --trail-start: 68%;
+}
+.plane--prop .plane-trail {
+  display: none;
 }
 
 /* Planes fly along their own tilted axis, so contrail and flight path always line up */
@@ -105,15 +227,23 @@
   aspect-ratio: 1400 / 620;
   transform-origin: 0 50%;
   animation: fly var(--time) linear var(--delay) infinite;
+  will-change: transform;
 }
 .plane-body {
   position: absolute;
   inset: 0;
   background: var(--img-plane) center / contain no-repeat;
 }
+.plane-next {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  background: var(--img-plane) center / contain no-repeat;
+  opacity: 0.01;
+}
 .plane-trail {
   position: absolute;
-  right: 74%;
+  right: var(--trail-start);
   width: calc(var(--w) * 4.5);
   height: calc(var(--w) * 0.05);
   background: linear-gradient(90deg, transparent, var(--trail) 75%, transparent);
@@ -121,10 +251,10 @@
   filter: blur(calc(var(--w) * 0.006));
 }
 .plane-trail--one {
-  top: 61%;
+  top: calc(var(--trail-one) - var(--w) * 0.025);
 }
 .plane-trail--two {
-  top: 73%;
+  top: calc(var(--trail-two) - var(--w) * 0.025);
 }
 .plane-light {
   position: absolute;
@@ -133,25 +263,30 @@
   border-radius: 50%;
 }
 .plane-light--beacon {
-  top: 69%;
-  left: 53%;
+  left: calc(var(--beacon-x) - var(--w) * 0.011);
+  top: calc(var(--beacon-y) - var(--w) * 0.011);
   background: #ff3b30;
   box-shadow: 0 0 calc(var(--w) * 0.05) calc(var(--w) * 0.014) rgba(255, 59, 48, 0.75);
   animation: blink 1.5s steps(1) infinite;
 }
 .plane-light--strobe {
-  top: 20%;
-  left: 17.5%;
+  left: calc(var(--strobe-x) - var(--w) * 0.011);
+  top: calc(var(--strobe-y) - var(--w) * 0.011);
   background: #fff;
   box-shadow: 0 0 calc(var(--w) * 0.06) calc(var(--w) * 0.018) rgba(255, 255, 255, 0.85);
   animation: blink 1.5s steps(1) -0.7s infinite;
 }
+/* Moved by NearPlane.tsx */
 .plane--near {
-  --w: 270px;
-  --time: 26s;
-  --delay: -5s;
-  --path: -3deg;
-  top: 53%;
+  --w: 330px;
+  --contrail: 0.75;
+  top: 0;
+  transform-origin: 50% 60%;
+  animation: none;
+}
+.plane--near .plane-trail {
+  width: calc(var(--w) * 3);
+  opacity: var(--contrail);
 }
 .plane--far {
   --w: 84px;
@@ -161,19 +296,68 @@
   top: 128px;
   opacity: 0.85;
 }
-.scene--sky .plane--near {
-  --w: 190px;
-  top: 38%;
+/* A second one far away, heading the other way below the headline */
+.plane--opposite {
+  --w: 62px;
+  --time: 74s;
+  --delay: -21s;
+  --path: 1deg;
+  top: 47cqh;
+  opacity: 0.75;
+  animation-direction: reverse;
 }
-
+.scene--sky .plane--opposite {
+  display: none;
+}
+.plane--opposite .plane-body {
+  transform: scaleX(-1);
+}
+.plane--opposite .plane-trail {
+  right: auto;
+  left: var(--trail-start);
+  scale: -1 1;
+}
 .scene-land {
   position: absolute;
-  bottom: calc(var(--m) * 3.2);
+  bottom: var(--coast-bottom);
   left: 50%;
-  width: max(100%, 1300px);
+  width: var(--coast-width);
   aspect-ratio: 2880 / 620;
   background: var(--img-land) center / 100% 100% no-repeat;
   transform: translateX(-50%);
+}
+/* Reaches from the horizon in the coast picture (29.05 % of its height) down behind the track */
+.scene-ocean,
+.scene-fleet {
+  position: absolute;
+  bottom: calc(var(--m) * 1.5);
+  left: 50%;
+  width: var(--coast-width);
+  height: calc(var(--coast-bottom) - var(--m) * 1.5 + var(--coast-width) * 620 / 2880 * 0.2905);
+  transform: translateX(-50%);
+}
+.scene-ocean {
+  overflow: clip;
+  background: var(--sky-low);
+}
+.boat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.boat img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: none;
+}
+.boat-mirror {
+  opacity: 0.26;
+  -webkit-mask-image: linear-gradient(transparent 20%, #000);
+  mask-image: linear-gradient(transparent 20%, #000);
 }
 
 /* Track and train */
@@ -184,17 +368,43 @@
 .scene-rail {
   position: absolute;
   right: 0;
-  bottom: 0;
+  /* Moved to the front, so the bay stays visible above the passing train */
+  bottom: calc(var(--m) * -1.8);
   left: 0;
   height: calc(var(--m) * 11);
-  background: linear-gradient(transparent 82%, var(--paper) 94%);
+  --fade: linear-gradient(#000 calc(100% - var(--m) * 3), transparent calc(100% - var(--m) * 1.8));
+  background: linear-gradient(transparent 68%, var(--paper) 82%);
 }
 .rail-track {
   position: absolute;
-  inset: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--m) * 11);
   background: var(--img-track) 30% 0 / calc(var(--m) * 48) 100% repeat-x;
   -webkit-mask-image: var(--fade);
   mask-image: var(--fade);
+}
+.palms {
+  position: absolute;
+  inset: 0;
+}
+/* The shrubs of the track picture cover the foot of the trunk */
+.palm {
+  position: absolute;
+  aspect-ratio: 8.4 / 12.6;
+  background-image: var(--img-palms);
+  background-repeat: no-repeat;
+  animation: sway 7s ease-in-out infinite;
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-0.5deg);
+  }
+  50% {
+    transform: rotate(0.7deg);
+  }
 }
 .train {
   position: absolute;
@@ -203,6 +413,7 @@
   width: calc(var(--m) * 119);
   height: calc(var(--m) * 6.4);
   background: var(--img-train) center / 100% 100% no-repeat;
+  will-change: transform;
 }
 /* Window light on the ballast, headlight ahead of the nose */
 .train-spill,
@@ -245,10 +456,12 @@
   --m: 32px;
   position: relative;
   z-index: 2;
-  height: calc(var(--m) * 11);
-  margin-top: -72px;
+  /* High enough for the tallest palms */
+  height: calc(var(--m) * 14.8);
+  margin-top: -112px;
   overflow: hidden;
   background: linear-gradient(transparent 60%, var(--band) 92%);
+  pointer-events: none;
 }
 .train--scrolled {
   /* The nose enters shortly after the strip appears; the last cars are still rolling as it leaves */
@@ -262,11 +475,6 @@
   }
   to {
     transform: rotate(var(--path)) translateX(calc(100cqw + var(--w) * 4.5));
-  }
-}
-@keyframes drift {
-  to {
-    transform: translateX(-1900px);
   }
 }
 /* The train crosses, then the line stays empty for a while */
@@ -296,9 +504,7 @@
 @media (max-width: 680px) {
   .scene {
     --m: 11px;
-  }
-  .scene-land {
-    width: 900px;
+    --coast-width: 900px;
   }
   .scene-orb {
     top: 78px;
@@ -306,25 +512,24 @@
     width: 46px;
     height: 46px;
   }
-  .scene-clouds {
-    height: 260px;
-  }
   .plane--near {
-    --w: 150px;
-    --time: 17s;
-    top: 67%;
+    --w: 180px;
   }
   .plane--far {
     --w: 52px;
     --time: 34s;
     top: 84px;
   }
+  /* No free sky between text and skyline */
+  .plane--opposite {
+    display: none;
+  }
   .train--passing {
     animation-duration: 24s;
   }
   .train-pass {
     --m: 20px;
-    margin-top: -40px;
+    margin-top: -66px;
   }
 }
 
@@ -334,11 +539,11 @@
   .scene *::before {
     animation: none;
   }
-  .plane--near {
-    transform: rotate(var(--path)) translateX(8cqw);
-  }
   .plane--far {
     transform: rotate(var(--path)) translateX(66cqw);
+  }
+  .plane--opposite {
+    transform: translateX(12cqw);
   }
   .train--passing {
     transform: translateX(calc(80cqw - 100%));

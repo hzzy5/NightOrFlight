@@ -5,6 +5,7 @@ import { MapExperience } from '../components/map/MapExperience'
 import { SkyScene } from '../components/scene/SkyScene'
 import { TrainPass } from '../components/scene/TrainPass'
 import { Icon } from '../components/ui/Icon'
+import { WhenNear } from '../components/ui/WhenNear'
 import { useLanguage } from '../i18n/useLanguage'
 import type { CompareResponse } from '../types/api'
 
@@ -49,10 +50,12 @@ export function HomePage() {
           <p>{t.mapSection.description}</p>
         </div>
         <div className="map-frame">
-          <MapExperience
-            onCompareReady={handleCompareReady}
-            onOpenCompare={handleOpenCompare}
-          />
+          <WhenNear placeholder={<div className="app-shell" />}>
+            <MapExperience
+              onCompareReady={handleCompareReady}
+              onOpenCompare={handleOpenCompare}
+            />
+          </WhenNear>
         </div>
       </section>
 

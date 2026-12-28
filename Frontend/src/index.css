@@ -1032,8 +1032,8 @@ a:focus-visible {
 /* Hero */
 .hero {
   position: relative;
-  min-height: min(860px, 100svh);
-  padding: 176px 24px 300px;
+  min-height: min(980px, 100svh);
+  padding: 138px 24px 390px;
   overflow: hidden;
   background: var(--paper);
 }
@@ -1550,7 +1550,7 @@ a:focus-visible {
   }
   .hero {
     min-height: 0;
-    padding: 136px 16px 220px;
+    padding: 118px 16px 300px;
   }
   .hero h1 {
     font-size: 40px;
