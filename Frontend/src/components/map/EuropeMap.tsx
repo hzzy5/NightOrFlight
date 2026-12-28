@@ -13,7 +13,6 @@ import {
   type MapLayerMouseEvent,
 } from 'maplibre-gl'
 import type { Feature, FeatureCollection } from 'geojson'
-import type { Theme } from '../../theme/useTheme'
 import type { CompareResponse, Connection, Station } from '../../types/api'
 import { pointAlong, type LngLat } from './pointAlong'
 
@@ -26,8 +25,6 @@ export interface EuropeMapHandle {
 }
 
 interface EuropeMapProps {
-  /** Colours are baked into the map style: remount with a new key to change theme */
-  theme: Theme
   stations: Station[]
   connections: Connection[]
   startStation: Station | null
@@ -61,7 +58,7 @@ const HIDDEN_SOURCE_LAYERS = new Set([
   'water_name',
 ])
 
-// Region borders, in the dark and in the light style
+// Region borders
 const HIDDEN_LAYER_IDS = new Set(['boundary_state', 'boundary_3'])
 
 /** Keeps land, water, country borders and the names of countries and cities */
@@ -71,25 +68,14 @@ function isBaseLayerHidden(id: string, sourceLayer: string | undefined): boolean
   return sourceLayer !== undefined && HIDDEN_SOURCE_LAYERS.has(sourceLayer)
 }
 
-const MAP_THEMES = {
-  dark: {
-    style: 'https://tiles.openfreemap.org/styles/dark',
-    ink: '#eaf0ff',
-    paper: '#14213f',
-    rail: '#ffc85c',
-    railMuted: '#8b7a55',
-    flight: '#a9c4ff',
-    tint: { land: '#1a294b', water: '#0c152c' },
-  },
-  light: {
-    style: 'https://tiles.openfreemap.org/styles/positron',
-    ink: '#0b0b0c',
-    paper: '#ffffff',
-    rail: '#1f7a4d',
-    railMuted: '#9fb0a6',
-    flight: '#3d3d3f',
-    tint: null,
-  },
+const COLORS = {
+  style: 'https://tiles.openfreemap.org/styles/dark',
+  ink: '#eaf0ff',
+  paper: '#14213f',
+  rail: '#ffc85c',
+  railMuted: '#8b7a55',
+  flight: '#a9c4ff',
+  tint: { land: '#1a294b', water: '#0c152c' },
 } as const
 
 // One flight takes this long on the map; the train runs to the same scale
@@ -133,7 +119,6 @@ function emptyFeatureCollection(): FeatureCollection {
 
 export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function EuropeMap(
   {
-    theme,
     stations,
     connections,
     startStation,
@@ -179,7 +164,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
     const container = containerRef.current
     if (!container) return
 
-    const colors = MAP_THEMES[theme]
+    const colors = COLORS
     const map = new MapLibreMap({
       container,
       style: colors.style,
@@ -210,10 +195,10 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
         const sourceLayer = 'source-layer' in layer ? layer['source-layer'] : undefined
         if (isBaseLayerHidden(layer.id, sourceLayer)) {
           map.setLayoutProperty(layer.id, 'visibility', 'none')
-        } else if (colors.tint && layer.type === 'background') {
+        } else if (layer.type === 'background') {
           // The dark base map is neutral grey; shift it to the site's night blue
           map.setPaintProperty(layer.id, 'background-color', colors.tint.land)
-        } else if (colors.tint && layer.type === 'fill' && sourceLayer === 'water') {
+        } else if (layer.type === 'fill' && sourceLayer === 'water') {
           map.setPaintProperty(layer.id, 'fill-color', colors.tint.water)
         }
       }
@@ -391,7 +376,7 @@ export const EuropeMap = forwardRef<EuropeMapHandle, EuropeMapProps>(function Eu
       map.remove()
       mapRef.current = null
     }
-  }, [theme])
+  }, [])
 
   // Update GeoJSON data whenever selection or connections change
   useEffect(() => {

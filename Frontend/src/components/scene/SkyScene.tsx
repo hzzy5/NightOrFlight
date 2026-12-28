@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Atmosphere, Birds, Clouds } from './live/LiveSky'
 import { Ocean } from './live/Ocean'
-import { NearPlane } from './NearPlane'
-import { Palms } from './Palms'
-import { PlaneBody } from './PlaneBody'
-import { PLANES } from './planes'
+import { DistantSky, NearPlane } from './Flight'
+import { Trees } from './Trees'
 import { Train } from './Train'
-import { useScrollVariable } from './useScrollVariable'
+import { SCROLL_LINKED, useScrollVariable } from './useScrollVariable'
 import './scene.css'
 
 const STARS: Array<[x: number, y: number, r: number]> = Array.from({ length: 170 }, (_, i) => [
@@ -20,32 +18,17 @@ const STARS: Array<[x: number, y: number, r: number]> = Array.from({ length: 170
 const scrolledAway = (_: HTMLElement, rect: DOMRect) =>
   Math.min(1, Math.max(0, -rect.top / rect.height))
 
-/** Every new pass brings the next model; it changes while the plane is out of view. */
-function Plane({ className, first = 0 }: { className: string; first?: number }) {
-  const [pass, setPass] = useState(first)
-  return (
-    <div
-      className={`plane ${className} plane--${PLANES[pass % PLANES.length]}`}
-      onAnimationIteration={(event) => {
-        if (event.target === event.currentTarget) setPass((current) => current + 1)
-      }}
-    >
-      <PlaneBody next={pass + 1} />
-    </div>
-  )
-}
-
 /**
  * Decorative background: planes cross the sky while a night train passes below.
  * "full" is the home page hero, "sky" is the quieter version for the info pages.
- * Vehicles and coast are pre-rendered 3D images; see assets/scene. Sky, clouds, sea, boats and
- * birds are drawn live; see ./live.
+ * Vehicles and coast are pre-rendered 3D images; see assets/scene. Planes are drawn on a canvas,
+ * see Flight.tsx; sky, clouds, sea, boats and birds are drawn live, see ./live.
  */
 export function SkyScene({ variant = 'full' }: { variant?: 'full' | 'sky' }) {
   const ref = useRef<HTMLDivElement | null>(null)
-  useScrollVariable(ref, '--away', scrolledAway)
+  useScrollVariable(ref, '--away', scrolledAway, SCROLL_LINKED)
 
-  // Out of sight everything stands still: whoever scrolls back finds the planes where they were
+  // Out of sight everything stands still: whoever scrolls back finds the train where it was
   useEffect(() => {
     const scene = ref.current
     if (!scene) return
@@ -62,16 +45,15 @@ export function SkyScene({ variant = 'full' }: { variant?: 'full' | 'sky' }) {
       <div className="layer layer--stars">
         <svg className="scene-stars" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMin slice">
           {STARS.map(([x, y, r], i) => (
-            <circle key={i} cx={x} cy={y} r={r} className={i % 9 === 0 ? 'star star--twinkle' : 'star'} />
+            <circle key={i} cx={x} cy={y} r={r} />
           ))}
         </svg>
         <div className="scene-orb" />
       </div>
       <div className="layer layer--sky">
-        <Plane className="plane--far" first={1} />
-        <Plane className="plane--opposite" first={2} />
+        <DistantSky opposite={variant === 'full'} />
         <Clouds />
-        {variant === 'sky' && <NearPlane variant="sky" />}
+        {variant === 'sky' && <NearPlane raised />}
       </div>
 
       {variant === 'full' && (
@@ -83,10 +65,10 @@ export function SkyScene({ variant = 'full' }: { variant?: 'full' | 'sky' }) {
             <Birds />
           </div>
           <div className="layer layer--air">
-            <NearPlane variant="full" />
+            <NearPlane />
           </div>
           <div className="scene-rail">
-            <Palms gap={17} />
+            <Trees gap={17} metre={window.innerWidth <= 680 ? 11 : 16} />
             <div className="rail-track" />
             <Train className="train--passing" />
           </div>

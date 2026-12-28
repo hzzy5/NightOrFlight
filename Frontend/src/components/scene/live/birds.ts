@@ -21,7 +21,7 @@ export class Flock {
     this.width = width
     this.height = height
     const random = seededRandom(9)
-    this.birds = Array.from({ length: width < 700 ? 16 : 30 }, (_, i) => {
+    this.birds = Array.from({ length: width < 700 ? 6 : 11 }, (_, i) => {
       const crow = i % 4 === 3
       return {
         x: random() * width * 0.5,

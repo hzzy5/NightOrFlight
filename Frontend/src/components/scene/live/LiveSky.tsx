@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import cloudsDay from '../../../assets/scene/clouds-day.webp'
-import cloudsNight from '../../../assets/scene/clouds-night.webp'
-import skyDay from '../../../assets/scene/sky-day.webp'
-import skyNight from '../../../assets/scene/sky-night.webp'
-import { useTheme } from '../../../theme/useTheme'
+import cloudsPicture from '../../../assets/scene/clouds-night.webp'
+import skyPicture from '../../../assets/scene/sky-night.webp'
 import { SKY_HEIGHT, SKY_WIDTH, toDirection } from './atmosphere'
 import { Flock } from './birds'
 import { CLOUD_FRAGMENT, SKY_LIGHT_FRAGMENT } from './cloudShader'
@@ -14,10 +11,9 @@ import { watchScene, type SceneLayout } from './layout'
 import { NOISE_SIZE } from './noise3d'
 import { animateWhileVisible } from './view'
 
-/** The atmosphere, painted once per theme and size. */
+/** The atmosphere, painted once per size. */
 export function Atmosphere() {
   const ref = useRef<HTMLCanvasElement | null>(null)
-  const { theme } = useTheme()
 
   useEffect(() => {
     const canvas = ref.current
@@ -33,7 +29,7 @@ export function Atmosphere() {
         type: 'paint',
         sunX: scene.sun.x,
         sunY: scene.sun.y,
-        night: theme === 'dark',
+        night: true,
         scene,
         width,
         height,
@@ -51,11 +47,11 @@ export function Atmosphere() {
       latest = -1
       stop()
     }
-  }, [theme])
+  }, [])
 
   return (
     <>
-      <img src={theme === 'dark' ? skyNight : skyDay} alt="" className="scene-poster" fetchPriority="high" />
+      <img src={skyPicture} alt="" className="scene-poster" fetchPriority="high" />
       <canvas ref={ref} className="live-canvas" />
     </>
   )
@@ -80,7 +76,6 @@ interface CloudPicture {
  */
 export function Clouds() {
   const ref = useRef<HTMLCanvasElement | null>(null)
-  const { theme } = useTheme()
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -89,7 +84,6 @@ export function Clouds() {
     if (!canvas || !gl || gl.isContextLost()) return
     const release = guardContext(canvas, gl, attempt, () => setAttempt((current) => current + 1))
 
-    const night = theme === 'dark'
     const clouds = createPass(gl, CLOUD_FRAGMENT)
     const skyLight = createPass(gl, SKY_LIGHT_FRAGMENT)
     const noiseTexture = gl.createTexture()
@@ -119,7 +113,7 @@ export function Clouds() {
     })
     const stopWatching = watchScene(canvas, (layout) => {
       scene = layout
-      void computeOnce({ type: 'sky', sunX: layout.sun.x, sunY: layout.sun.y, night }).then((sky) => {
+      void computeOnce({ type: 'sky', sunX: layout.sun.x, sunY: layout.sun.y, night: true }).then((sky) => {
         if (!active || scene !== layout) return
         gl.bindTexture(gl.TEXTURE_2D, skyTexture)
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, SKY_WIDTH, SKY_HEIGHT, 0, gl.RGBA, gl.FLOAT, sky)
@@ -151,7 +145,7 @@ export function Clouds() {
       const frame = {
         uX: [-scene.width / 2 / scene.unit, scene.width / scene.unit],
         uY: [(scene.horizon - scene.height) / scene.unit, scene.height / scene.unit],
-        uNight: night ? 1 : 0,
+        uNight: 1,
       }
       const { x, y } = scene.sun
 
@@ -217,14 +211,13 @@ export function Clouds() {
       for (const texture of [noiseTexture, skyTexture, ...pictures.map((picture) => picture.texture)]) gl.deleteTexture(texture)
       gl.deleteFramebuffer(framebuffer)
     }
-  }, [theme, attempt])
+  }, [attempt])
 
   return (
     <>
-      <canvas key={`${theme}-${attempt}`} ref={ref} className="live-canvas" />
+      <canvas key={attempt} ref={ref} className="live-canvas" />
       <img
-        key={theme}
-        src={theme === 'dark' ? cloudsNight : cloudsDay}
+        src={cloudsPicture}
         alt=""
         className="scene-poster scene-poster--clouds"
         fetchPriority="high"
@@ -235,7 +228,6 @@ export function Clouds() {
 
 export function Birds() {
   const ref = useRef<HTMLCanvasElement | null>(null)
-  const { theme } = useTheme()
 
   useEffect(() => {
     const canvas = ref.current
@@ -257,7 +249,7 @@ export function Birds() {
       if (!width) return false
       context.setTransform(ratio, 0, 0, ratio, 0, 0)
       context.clearRect(0, 0, width, height)
-      flock.draw(context, time, theme === 'dark')
+      flock.draw(context, time, true)
       canvas.dataset.ready = 'true'
       return true
     })
@@ -265,7 +257,7 @@ export function Birds() {
       stop()
       observer.disconnect()
     }
-  }, [theme])
+  }, [])
 
   return <canvas ref={ref} className="live-canvas live-canvas--birds" />
 }

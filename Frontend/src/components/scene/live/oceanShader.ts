@@ -151,8 +151,8 @@ void main() {
     total += weight;
   }
   image *= mix(0.96, 1.25, uNight) / total;
-  // Neon and lit windows bloom on the water
-  image += uNight * max(image - 0.20, 0.0) * vec3(1.5, 1.1, 1.3);
+  // Floodlights and lit windows bloom on the water, warm as a candle
+  image += uNight * max(image - 0.20, 0.0) * vec3(1.35, 0.80, 0.30);
 
   // Refraction down to the reef; water swallows red first, then green
   vec3 down = refract(ray, n, 0.752);
@@ -182,10 +182,8 @@ void main() {
   float lane = exp(-pow((p.x - uSun.x / (uSun.y * T)) / 0.34, 2.0));
   color += mix(vec3(1.0, 0.93, 0.74), vec3(0.66, 0.78, 1.0) * 0.55, uNight) * (glint * sparkle * 0.85 + lane * 0.05) * (1.0 - shaded * 0.9);
 
-  // Whitecaps, and breakers that roll onto the beach
+  // Whitecaps
   float foam = smoothstep(0.30, 1.05, texture(uWaves, hit.xy / 512.0).w * calm) * smoothstep(0.42, 0.70, fbm(hit.xy / 6.0 + uTime * 0.12)) * exp(-t / 2600.0);
-  float roll = sin((beach + 15.0 * noise(vec2(hit.x / 30.0, 2.0)) + uTime * 5.5) / 13.0);
-  foam += smoothstep(0.72, 1.0, roll) * smoothstep(95.0, 18.0, beach) * smoothstep(-6.0, 3.0, beach) * (0.45 + 0.75 * noise(hit.xy / 5.0));
   foam = (foam + wake.x) * (1.0 - shaded * 0.35);
   color = mix(color, mix(vec3(0.97, 0.99, 1.0), vec3(0.42, 0.52, 0.72), uNight), clamp(foam, 0.0, 1.0) * 0.85);
 

@@ -1,15 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { useTheme } from '../../../theme/useTheme'
-import coastDay from '../../../assets/scene/land-day.webp'
-import coastNight from '../../../assets/scene/land-night.webp'
-import seaDay from '../../../assets/scene/sea-day.webp'
-import seaNight from '../../../assets/scene/sea-night.webp'
+import coastPicture from '../../../assets/scene/land-night.webp'
+import seaPicture from '../../../assets/scene/sea-night.webp'
 import { SKY_HEIGHT, SKY_WIDTH, toDirection } from './atmosphere'
 import { BOATS, FLEET } from './boats'
 import { guardContext } from './context'
 import { compute, computeOnce } from './engine'
 import { createPass, createQuality, createTexture } from './gl'
 import { measureScene, watchScene, type SceneLayout } from './layout'
+import { nearPlane } from '../planes'
 import { OCEAN_FRAGMENT } from './oceanShader'
 import { animateWhileVisible, CAMERA_HEIGHT, HALF_FOV_TAN } from './view'
 
@@ -19,6 +17,8 @@ const PATCH = 512
 
 /** CSS pixels a boat is laid out with, close to its size on screen so that it stays sharp */
 const layerWidth = (metres: number) => Math.round(Math.max(48, metres * 1.9))
+/** Seconds between two pictures of the sea */
+const REDRAW = 1 / 30
 /** Metres shown by the picture of the near plane */
 const PLANE_WIDTH = 43
 
@@ -55,7 +55,6 @@ function moveBoat(element: HTMLElement, i: number, x: number, scene: SceneLayout
 export function Ocean({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const fleetRef = useRef<HTMLDivElement | null>(null)
-  const { theme } = useTheme()
   const [attempt, setAttempt] = useState(0)
 
   // Before the first paint, so no boat is ever seen anywhere but on the water
@@ -66,7 +65,7 @@ export function Ocean({ children }: { children: ReactNode }) {
     const hulls = new Float32Array(FLEET.length * 4)
     placeBoats(hulls, performance.now() / 1000)
     fleet.querySelectorAll<HTMLElement>('.boat').forEach((boat, i) => moveBoat(boat, i, hulls[i * 4], scene, 0, 0))
-  }, [theme])
+  }, [])
 
   useEffect(() => {
     const root = ref.current
@@ -76,7 +75,6 @@ export function Ocean({ children }: { children: ReactNode }) {
     if (!root || !fleet || !canvas || !gl || gl.isContextLost()) return
     const release = guardContext(canvas, gl, attempt, () => setAttempt((current) => current + 1))
 
-    const night = theme === 'dark'
     const pass = createPass(gl, OCEAN_FRAGMENT)
     // With float render support the driver can build mipmaps, which calms distant waves
     const mipmaps = gl.getExtension('EXT_color_buffer_float') !== null
@@ -86,7 +84,6 @@ export function Ocean({ children }: { children: ReactNode }) {
     const boats = [...fleet.querySelectorAll<HTMLElement>('.boat')]
     const hulls = new Float32Array(FLEET.length * 4)
     const shadow = new Float32Array(4)
-    const plane = root.closest('.scene')?.querySelector<HTMLElement>('.plane--near .plane-body')
     const quality = createQuality(Math.min(1.5, window.devicePixelRatio), 0.6)
 
     let active = true
@@ -101,7 +98,7 @@ export function Ocean({ children }: { children: ReactNode }) {
     let spare = new Float32Array(GRID * GRID * 4)
 
     // Decoding and shrinking the picture happens off the main thread
-    void fetch(night ? coastNight : coastDay)
+    void fetch(coastPicture)
       .then((response) => response.blob())
       .then((blob) => createImageBitmap(blob, { premultiplyAlpha: 'premultiply', resizeWidth: 1440, resizeHeight: 310 }))
       .then((bitmap) => {
@@ -118,7 +115,7 @@ export function Ocean({ children }: { children: ReactNode }) {
       scene = layout
       width = root.clientWidth
       height = root.clientHeight
-      void computeOnce({ type: 'sky', sunX: layout.sun.x, sunY: layout.sun.y, night }).then((sky) => {
+      void computeOnce({ type: 'sky', sunX: layout.sun.x, sunY: layout.sun.y, night: true }).then((sky) => {
         if (!active || scene !== layout) return
         gl.bindTexture(gl.TEXTURE_2D, skyTexture)
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, SKY_WIDTH, SKY_HEIGHT, 0, gl.RGBA, gl.FLOAT, sky)
@@ -147,22 +144,18 @@ export function Ocean({ children }: { children: ReactNode }) {
     const motion = FLEET.map(() => ({ lift: 0, slope: 0 }))
 
     /** Finds the sea below the plane: where its shadow falls, how large it is and how dark. */
-    const trackPlane = (unit: number) => {
-      const body = plane?.getBoundingClientRect()
-      if (!body?.width) {
-        shadow[3] = 0
-        return
-      }
-      const sea = root.getBoundingClientRect()
-      const x = (body.left + body.width / 2 - sea.left - width / 2) / unit
+    const trackPlane = ({ unit, width: across }: SceneLayout) => {
+      const size = nearPlane.width
+      shadow[3] = size ? 1 : 0
+      if (!size) return
       // Farther out than the plane itself, so that the shadow stays in view above the railway
-      const range = (unit * PLANE_WIDTH) / (HALF_FOV_TAN * body.width)
+      const range = (unit * PLANE_WIDTH) / (HALF_FOV_TAN * size)
       const distance = 330 + range * 0.95
-      shadow[0] = x * HALF_FOV_TAN * distance
+      shadow[0] = ((nearPlane.x - across / 2) / unit) * HALF_FOV_TAN * distance
       shadow[1] = distance
-      shadow[2] = (body.width / unit) * HALF_FOV_TAN * distance * 0.95
-      shadow[3] = 1
+      shadow[2] = (size / unit) * HALF_FOV_TAN * distance * 0.95
     }
+    let painted = -1
     const stop = animateWhileVisible(root, (time) => {
       quality.measure(time)
       requestWaves(time)
@@ -178,6 +171,9 @@ export function Ocean({ children }: { children: ReactNode }) {
         moveBoat(boats[i], i, x, scene, state.lift, state.slope)
       }
       if (!surface || !skyReady || !coastReady || !pass.ready() || gl.isContextLost()) return false
+      // The swell is slow: the sea is painted 30 times a second, boats move with every frame
+      if (time - painted < REDRAW - 0.004) return canvas.dataset.ready === 'true'
+      painted = time
       const { unit, sun } = scene
       const size = [Math.round(width * quality.scale), Math.round(height * quality.scale)]
       if (key !== size.join()) {
@@ -192,14 +188,14 @@ export function Ocean({ children }: { children: ReactNode }) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, GRID, GRID, 0, gl.RGBA, gl.FLOAT, surface)
         if (mipmaps) gl.generateMipmap(gl.TEXTURE_2D)
       }
-      trackPlane(unit)
+      trackPlane(scene)
       gl.viewport(0, 0, size[0], size[1])
       pass.draw(
         {
           uResolution: size,
           uDepth: height / unit,
           uTime: time,
-          uNight: night ? 1 : 0,
+          uNight: 1,
           uSun: toDirection(sun.x, sun.y),
           uShadow: shadow,
           uBoats: hulls,
@@ -217,19 +213,18 @@ export function Ocean({ children }: { children: ReactNode }) {
       release()
       for (const texture of [waves, skyTexture, coast]) gl.deleteTexture(texture)
     }
-  }, [theme, attempt])
+  }, [attempt])
 
   return (
     <>
-      <div ref={ref} key={`sea-${theme}-${attempt}`} className="scene-ocean">
-        <img src={theme === 'dark' ? seaNight : seaDay} alt="" className="scene-sea" fetchPriority="high" />
+      <div ref={ref} key={attempt} className="scene-ocean">
+        <img src={seaPicture} alt="" className="scene-sea" fetchPriority="high" />
         <canvas className="live-canvas" />
       </div>
       {children}
-      <div ref={fleetRef} key={`fleet-${theme}`} className="scene-fleet">
+      <div ref={fleetRef} className="scene-fleet">
         {FLEET.map((boat, i) => {
-          const { day, night, waterline, width } = BOATS[boat.kind]
-          const picture = theme === 'dark' ? night : day
+          const { picture, waterline, width } = BOATS[boat.kind]
           return (
             <div key={i} className="boat" style={{ zIndex: Math.round(3000 - boat.distance), width: layerWidth(width) }}>
               <img src={picture} alt="" style={{ transform: `translate(-50%, -${waterline * 100}%)` }} />

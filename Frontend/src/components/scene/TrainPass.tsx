@@ -1,5 +1,4 @@
 import { useRef } from 'react'
-import { Palms } from './Palms'
 import { Train } from './Train'
 import { useScrollVariable } from './useScrollVariable'
 import './scene.css'
@@ -8,16 +7,21 @@ import './scene.css'
 const passed = (_: HTMLElement, rect: DOMRect, viewportHeight: number) =>
   Math.min(1, Math.max(0, (viewportHeight - rect.top) / (viewportHeight + rect.height)))
 
-/** A close-up night train that rolls past as the reader scrolls. */
+/**
+ * A close-up night train that rolls past as the reader scrolls. The street behind the line shows
+ * what this site compares; its figures are those of the impact section.
+ */
 export function TrainPass() {
   const ref = useRef<HTMLDivElement | null>(null)
-  useScrollVariable(ref, '--passed', passed)
+  // Only the train hears of the scrolling, so nothing else needs a new layout
+  const train = useRef<HTMLDivElement | null>(null)
+  useScrollVariable(ref, '--passed', passed, true, train)
 
   return (
     <div ref={ref} className="train-pass" aria-hidden="true">
-      <Palms gap={9} />
+      <div className="street" />
       <div className="rail-track" />
-      <Train className="train--scrolled" />
+      <Train ref={train} className="train--scrolled" />
     </div>
   )
 }
