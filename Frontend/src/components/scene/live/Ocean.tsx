@@ -7,6 +7,7 @@ import { guardContext } from './context'
 import { compute, computeOnce } from './engine'
 import { createPass, createQuality, createTexture } from './gl'
 import { measureScene, watchScene, type SceneLayout } from './layout'
+import { nearPlane } from '../planes'
 import { OCEAN_FRAGMENT } from './oceanShader'
 import { animateWhileVisible, CAMERA_HEIGHT, HALF_FOV_TAN } from './view'
 
@@ -16,6 +17,8 @@ const PATCH = 512
 
 /** CSS pixels a boat is laid out with, close to its size on screen so that it stays sharp */
 const layerWidth = (metres: number) => Math.round(Math.max(48, metres * 1.9))
+/** Seconds between two pictures of the sea */
+const REDRAW = 1 / 30
 /** Metres shown by the picture of the near plane */
 const PLANE_WIDTH = 43
 
@@ -81,7 +84,6 @@ export function Ocean({ children }: { children: ReactNode }) {
     const boats = [...fleet.querySelectorAll<HTMLElement>('.boat')]
     const hulls = new Float32Array(FLEET.length * 4)
     const shadow = new Float32Array(4)
-    const plane = root.closest('.scene')?.querySelector<HTMLElement>('.plane--near .plane-body')
     const quality = createQuality(Math.min(1.5, window.devicePixelRatio), 0.6)
 
     let active = true
@@ -142,22 +144,18 @@ export function Ocean({ children }: { children: ReactNode }) {
     const motion = FLEET.map(() => ({ lift: 0, slope: 0 }))
 
     /** Finds the sea below the plane: where its shadow falls, how large it is and how dark. */
-    const trackPlane = (unit: number) => {
-      const body = plane?.getBoundingClientRect()
-      if (!body?.width) {
-        shadow[3] = 0
-        return
-      }
-      const sea = root.getBoundingClientRect()
-      const x = (body.left + body.width / 2 - sea.left - width / 2) / unit
+    const trackPlane = ({ unit, width: across }: SceneLayout) => {
+      const size = nearPlane.width
+      shadow[3] = size ? 1 : 0
+      if (!size) return
       // Farther out than the plane itself, so that the shadow stays in view above the railway
-      const range = (unit * PLANE_WIDTH) / (HALF_FOV_TAN * body.width)
+      const range = (unit * PLANE_WIDTH) / (HALF_FOV_TAN * size)
       const distance = 330 + range * 0.95
-      shadow[0] = x * HALF_FOV_TAN * distance
+      shadow[0] = ((nearPlane.x - across / 2) / unit) * HALF_FOV_TAN * distance
       shadow[1] = distance
-      shadow[2] = (body.width / unit) * HALF_FOV_TAN * distance * 0.95
-      shadow[3] = 1
+      shadow[2] = (size / unit) * HALF_FOV_TAN * distance * 0.95
     }
+    let painted = -1
     const stop = animateWhileVisible(root, (time) => {
       quality.measure(time)
       requestWaves(time)
@@ -173,6 +171,9 @@ export function Ocean({ children }: { children: ReactNode }) {
         moveBoat(boats[i], i, x, scene, state.lift, state.slope)
       }
       if (!surface || !skyReady || !coastReady || !pass.ready() || gl.isContextLost()) return false
+      // The swell is slow: the sea is painted 30 times a second, boats move with every frame
+      if (time - painted < REDRAW - 0.004) return canvas.dataset.ready === 'true'
+      painted = time
       const { unit, sun } = scene
       const size = [Math.round(width * quality.scale), Math.round(height * quality.scale)]
       if (key !== size.join()) {
@@ -187,7 +188,7 @@ export function Ocean({ children }: { children: ReactNode }) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, GRID, GRID, 0, gl.RGBA, gl.FLOAT, surface)
         if (mipmaps) gl.generateMipmap(gl.TEXTURE_2D)
       }
-      trackPlane(unit)
+      trackPlane(scene)
       gl.viewport(0, 0, size[0], size[1])
       pass.draw(
         {

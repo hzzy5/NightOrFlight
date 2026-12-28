@@ -21,7 +21,7 @@
   --highlight-ink: #0e1937;
   --button-hover: #cddaf8;
   --focus: rgba(255, 200, 92, 0.7);
-  --topbar: rgba(11, 20, 46, 0.88);
+  --topbar: rgba(10, 15, 34, 0.97);
   --card: #14213f;
   --card-line: #33467a;
   --display: 'Overpass Variable', 'Inter', system-ui, sans-serif;
@@ -30,7 +30,6 @@
   --sky-top: #070e24;
   --sky-mid: #172b5a;
   --sky-low: #3f5f95;
-  --trail: rgba(200, 217, 255, 0.28);
 
   --shadow: 0 14px 40px rgba(3, 7, 20, 0.5);
   --radius-sm: 4px;
@@ -927,7 +926,6 @@ a:focus-visible {
   align-items: center;
   background: var(--topbar);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
-  backdrop-filter: blur(14px);
 }
 .wordmark-button {
   width: fit-content;

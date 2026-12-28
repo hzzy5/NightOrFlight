@@ -3,13 +3,11 @@
  * pixels, so wheels meet rails at any size. Track tile: 48 x 11 m, train: 119 x 6.4 m.
  */
 :root {
-  --img-jet: url('../../assets/scene/plane-jet-night.webp');
-  --img-jumbo: url('../../assets/scene/plane-jumbo-night.webp');
-  --img-prop: url('../../assets/scene/plane-prop-night.webp');
-  --img-biz: url('../../assets/scene/plane-biz-night.webp');
   --img-train: url('../../assets/scene/train-night.webp');
   --img-track: url('../../assets/scene/track-night.webp');
   --img-trees: url('../../assets/scene/trees-night.webp');
+  --img-street: url('../../assets/scene/street-night.webp');
+  --img-line: url('../../assets/scene/track-street-night.webp');
   --img-land: url('../../assets/scene/land-night.webp');
 }
 
@@ -65,6 +63,13 @@
     }
   }
 }
+/* In Safari nothing is moved while scrolling: the picture stays whole and glides with the page */
+@supports (font: -apple-system-body) {
+  .layer {
+    transform: none;
+    will-change: auto;
+  }
+}
 @keyframes lag {
   from {
     transform: translate3d(0, 0, 0);
@@ -73,7 +78,7 @@
     transform: translate3d(0, calc(var(--lag) * 100cqh), 0);
   }
 }
-.scene[data-resting] :is(.plane, .train, .tree) {
+.scene[data-resting] :is(.train, .tree) {
   animation-play-state: paused;
 }
 
@@ -82,16 +87,8 @@
   inset: 0;
   width: 100%;
   height: 85%;
-}
-.star {
   fill: #dfe8ff;
   opacity: 0.75;
-}
-.star--twinkle {
-  animation: twinkle 5s ease-in-out infinite;
-}
-.star--twinkle:nth-child(2n) {
-  animation-delay: -2.4s;
 }
 
 .scene-orb {
@@ -150,6 +147,11 @@
   max-width: none;
   aspect-ratio: 2 / 0.42;
 }
+/* The planes never fly lower than this */
+.live-canvas--flight {
+  bottom: auto;
+  height: 80%;
+}
 /* Birds stay between the subline and the shore; a smaller canvas is cheaper to redraw */
 .live-canvas--birds {
   top: 42%;
@@ -157,149 +159,6 @@
   height: 38%;
 }
 
-/* Models: picture, size compared with the jet, positions of lights and contrails */
-.plane--jet {
-  --img-plane: var(--img-jet);
-  --beacon-x: 53.4%;
-  --beacon-y: 65.6%;
-  --strobe-x: 16.1%;
-  --strobe-y: 27.5%;
-  --trail-one: 60.5%;
-  --trail-two: 67.5%;
-  --trail-start: 74%;
-}
-.plane--jumbo {
-  --img-plane: var(--img-jumbo);
-  --beacon-x: 53.1%;
-  --beacon-y: 63.3%;
-  --strobe-x: 12.6%;
-  --strobe-y: 27.5%;
-  --trail-one: 53.5%;
-  --trail-two: 62%;
-  --trail-start: 76%;
-}
-.plane--prop {
-  --img-plane: var(--img-prop);
-  --beacon-x: 50.3%;
-  --beacon-y: 68.5%;
-  --strobe-x: 27.3%;
-  --strobe-y: 17.6%;
-  --trail-one: 43%;
-  --trail-two: 51.6%;
-  --trail-start: 72%;
-}
-.plane--biz {
-  --img-plane: var(--img-biz);
-  --beacon-x: 57.9%;
-  --beacon-y: 66.9%;
-  --strobe-x: 14.2%;
-  --strobe-y: 35.2%;
-  --trail-one: 50.5%;
-  --trail-two: 56%;
-  --trail-start: 68%;
-}
-.plane--prop .plane-trail {
-  display: none;
-}
-
-/* Planes fly along their own tilted axis, so contrail and flight path always line up */
-.plane {
-  position: absolute;
-  left: 0;
-  width: var(--w);
-  aspect-ratio: 1400 / 620;
-  transform-origin: 0 50%;
-  animation: fly var(--time) linear var(--delay) infinite;
-  will-change: transform;
-}
-.plane-body {
-  position: absolute;
-  inset: 0;
-  background: var(--img-plane) center / contain no-repeat;
-}
-.plane-next {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  background: var(--img-plane) center / contain no-repeat;
-  opacity: 0.01;
-}
-.plane-trail {
-  position: absolute;
-  right: var(--trail-start);
-  width: calc(var(--w) * 4.5);
-  height: calc(var(--w) * 0.05);
-  background: linear-gradient(90deg, transparent, var(--trail) 75%, transparent);
-  clip-path: polygon(0 0, 100% 42%, 100% 58%, 0 100%);
-  filter: blur(calc(var(--w) * 0.006));
-}
-.plane-trail--one {
-  top: calc(var(--trail-one) - var(--w) * 0.025);
-}
-.plane-trail--two {
-  top: calc(var(--trail-two) - var(--w) * 0.025);
-}
-.plane-light {
-  position: absolute;
-  width: calc(var(--w) * 0.022);
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
-.plane-light--beacon {
-  left: calc(var(--beacon-x) - var(--w) * 0.011);
-  top: calc(var(--beacon-y) - var(--w) * 0.011);
-  background: #ff3b30;
-  box-shadow: 0 0 calc(var(--w) * 0.05) calc(var(--w) * 0.014) rgba(255, 59, 48, 0.75);
-  animation: blink 1.5s steps(1) infinite;
-}
-.plane-light--strobe {
-  left: calc(var(--strobe-x) - var(--w) * 0.011);
-  top: calc(var(--strobe-y) - var(--w) * 0.011);
-  background: #fff;
-  box-shadow: 0 0 calc(var(--w) * 0.06) calc(var(--w) * 0.018) rgba(255, 255, 255, 0.85);
-  animation: blink 1.5s steps(1) -0.7s infinite;
-}
-/* Moved by NearPlane.tsx */
-.plane--near {
-  --w: 330px;
-  --contrail: 0.75;
-  top: 0;
-  transform-origin: 50% 60%;
-  animation: none;
-}
-.plane--near .plane-trail {
-  width: calc(var(--w) * 3);
-  opacity: var(--contrail);
-}
-.plane--far {
-  --w: 84px;
-  --time: 58s;
-  --delay: -30s;
-  --path: -2deg;
-  top: 128px;
-  opacity: 0.85;
-}
-/* A second one far away, heading the other way below the headline */
-.plane--opposite {
-  --w: 62px;
-  --time: 74s;
-  --delay: -21s;
-  --path: 1deg;
-  top: 47cqh;
-  opacity: 0.75;
-  animation-direction: reverse;
-}
-.scene--sky .plane--opposite {
-  display: none;
-}
-.plane--opposite .plane-body {
-  transform: scaleX(-1);
-}
-.plane--opposite .plane-trail {
-  right: auto;
-  left: var(--trail-start);
-  scale: -1 1;
-}
 .scene-land {
   position: absolute;
   bottom: var(--coast-bottom);
@@ -344,10 +203,6 @@
 }
 
 /* Track and train */
-.scene-rail,
-.train-pass {
-  --fade: linear-gradient(#000 calc(100% - var(--m) * 1.6), transparent);
-}
 .scene-rail {
   position: absolute;
   right: 0;
@@ -433,32 +288,34 @@
   animation: ride 30s linear -11s infinite;
 }
 
+/* The line runs in front of a street; street tile 64 x 22 m, track tile 48 x 11 m */
 .train-pass {
-  --passed: 0.5;
   --m: 32px;
+  --fade: linear-gradient(#000 calc(100% - var(--m) * 1.6), transparent);
   position: relative;
   z-index: 2;
-  /* High enough for the tallest trees */
-  height: calc(var(--m) * 14.8);
-  margin-top: -112px;
+  height: calc(var(--m) * 23);
+  margin-top: -56px;
   overflow: hidden;
-  background: linear-gradient(transparent 60%, var(--band) 92%);
+  background: linear-gradient(transparent 45%, var(--band) 75%);
   pointer-events: none;
 }
+.street {
+  position: absolute;
+  inset: 0 0 auto;
+  /* Ends behind the ballast, where it can no longer be seen */
+  height: calc(var(--m) * 20);
+  background: var(--img-street) 50% 0 / calc(var(--m) * 64) calc(var(--m) * 22) repeat-x;
+}
+.train-pass .rail-track {
+  background-image: var(--img-line);
+}
 .train--scrolled {
-  /* The nose enters shortly after the strip appears; the last cars are still rolling as it leaves */
-  transform: translate3d(calc(-100% + (var(--passed) - 0.16) * (100vw + var(--m) * 80)), 0, 0);
+  /* First the street is there, then the nose enters; the last cars still roll as the strip leaves */
+  transform: translate3d(calc(-100% + (var(--passed, 0.5) - 0.38) * (100vw + var(--m) * 100)), 0, 0);
   will-change: transform;
 }
 
-@keyframes fly {
-  from {
-    transform: rotate(var(--path)) translateX(calc(var(--w) * -1.1));
-  }
-  to {
-    transform: rotate(var(--path)) translateX(calc(100cqw + var(--w) * 4.5));
-  }
-}
 /* The train crosses, then the line stays empty for a while */
 @keyframes ride {
   from {
@@ -467,19 +324,6 @@
   72%,
   to {
     transform: translateX(100cqw);
-  }
-}
-@keyframes twinkle {
-  50% {
-    opacity: 0.15;
-  }
-}
-@keyframes blink {
-  0% {
-    opacity: 1;
-  }
-  10% {
-    opacity: 0;
   }
 }
 
@@ -494,24 +338,12 @@
     width: 46px;
     height: 46px;
   }
-  .plane--near {
-    --w: 180px;
-  }
-  .plane--far {
-    --w: 52px;
-    --time: 34s;
-    top: 84px;
-  }
-  /* No free sky between text and skyline */
-  .plane--opposite {
-    display: none;
-  }
   .train--passing {
     animation-duration: 24s;
   }
   .train-pass {
     --m: 20px;
-    margin-top: -66px;
+    margin-top: -32px;
   }
 }
 
@@ -520,12 +352,6 @@
   .scene *,
   .scene *::before {
     animation: none;
-  }
-  .plane--far {
-    transform: rotate(var(--path)) translateX(66cqw);
-  }
-  .plane--opposite {
-    transform: translateX(12cqw);
   }
   .train--passing {
     transform: translateX(calc(80cqw - 100%));
