@@ -1,28 +1,16 @@
 /*
- * Images are rendered for day and night. Track and train share one scale: --m is one metre in
+ * Track and train share one scale: --m is one metre in
  * pixels, so wheels meet rails at any size. Track tile: 48 x 11 m, train: 119 x 6.4 m.
  */
 :root {
-  --img-jet: url('../../assets/scene/plane-jet-day.webp');
-  --img-jumbo: url('../../assets/scene/plane-jumbo-day.webp');
-  --img-prop: url('../../assets/scene/plane-prop-day.webp');
-  --img-biz: url('../../assets/scene/plane-biz-day.webp');
-  --img-train: url('../../assets/scene/train-day.webp');
-  --img-track: url('../../assets/scene/track-day.webp');
-  --img-palms: url('../../assets/scene/palms-day.webp');
-  --img-land: url('../../assets/scene/land-day.webp');
-  --night: 0;
-}
-:root[data-theme='dark'] {
   --img-jet: url('../../assets/scene/plane-jet-night.webp');
   --img-jumbo: url('../../assets/scene/plane-jumbo-night.webp');
   --img-prop: url('../../assets/scene/plane-prop-night.webp');
   --img-biz: url('../../assets/scene/plane-biz-night.webp');
   --img-train: url('../../assets/scene/train-night.webp');
   --img-track: url('../../assets/scene/track-night.webp');
-  --img-palms: url('../../assets/scene/palms-night.webp');
+  --img-trees: url('../../assets/scene/trees-night.webp');
   --img-land: url('../../assets/scene/land-night.webp');
-  --night: 1;
 }
 
 .scene {
@@ -85,7 +73,7 @@
     transform: translate3d(0, calc(var(--lag) * 100cqh), 0);
   }
 }
-.scene[data-resting] :is(.plane, .train, .palm) {
+.scene[data-resting] :is(.plane, .train, .tree) {
   animation-play-state: paused;
 }
 
@@ -94,7 +82,6 @@
   inset: 0;
   width: 100%;
   height: 85%;
-  opacity: var(--night);
 }
 .star {
   fill: #dfe8ff;
@@ -114,10 +101,6 @@
   width: 92px;
   height: 92px;
   border-radius: 50%;
-  background: radial-gradient(circle, #fffdf2 45%, #ffe9a6 72%, #ffdc80);
-  box-shadow: 0 0 90px 40px rgba(255, 236, 170, 0.75);
-}
-:root[data-theme='dark'] .scene-orb {
   background: url('../../assets/scene/moon.webp') center / contain no-repeat;
   box-shadow: 0 0 80px 10px rgba(196, 214, 255, 0.16);
 }
@@ -385,15 +368,15 @@
   -webkit-mask-image: var(--fade);
   mask-image: var(--fade);
 }
-.palms {
+.trees {
   position: absolute;
   inset: 0;
 }
 /* The shrubs of the track picture cover the foot of the trunk */
-.palm {
+.tree {
   position: absolute;
   aspect-ratio: 8.4 / 12.6;
-  background-image: var(--img-palms);
+  background-image: var(--img-trees);
   background-repeat: no-repeat;
   animation: sway 7s ease-in-out infinite;
 }
@@ -420,7 +403,6 @@
 .train-lamp,
 .train-beam {
   position: absolute;
-  opacity: var(--night);
 }
 .train-spill {
   right: 6%;
@@ -456,7 +438,7 @@
   --m: 32px;
   position: relative;
   z-index: 2;
-  /* High enough for the tallest palms */
+  /* High enough for the tallest trees */
   height: calc(var(--m) * 14.8);
   margin-top: -112px;
   overflow: hidden;

@@ -3,7 +3,7 @@ import { HALF_FOV_TAN, seededRandom, type Rgb } from './view'
 
 /**
  * The sky as light scattered in the atmosphere (Rayleigh for air, Mie for haze, ozone absorption),
- * integrated along each view ray. Computed once per theme into a small table that the sky, the
+ * integrated along each view ray. Computed once into a small table that the sky, the
  * clouds and the water reflections share.
  */
 export const SKY_WIDTH = 96

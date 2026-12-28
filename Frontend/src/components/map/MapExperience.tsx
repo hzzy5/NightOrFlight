@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getCompare, getStationConnections, getStations } from '../../api/client'
 import { useLanguage } from '../../i18n/useLanguage'
-import { useTheme } from '../../theme/useTheme'
 import type { CompareResponse, Connection, Station } from '../../types/api'
 import { Button } from '../ui/Button'
 import { Icon } from '../ui/Icon'
@@ -15,7 +14,6 @@ interface MapExperienceProps {
 
 export function MapExperience({ onCompareReady, onOpenCompare }: MapExperienceProps) {
   const { t } = useLanguage()
-  const { theme } = useTheme()
   const mapRef = useRef<EuropeMapHandle | null>(null)
 
   const [stations, setStations] = useState<Station[]>([])
@@ -218,8 +216,6 @@ export function MapExperience({ onCompareReady, onOpenCompare }: MapExperiencePr
   return (
     <div className={`app-shell ${fullscreen ? 'app-shell--fullscreen' : ''}`}>
       <EuropeMap
-        key={theme}
-        theme={theme}
         ref={mapRef}
         stations={stations}
         connections={connections}

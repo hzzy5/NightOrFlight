@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Atmosphere, Birds, Clouds } from './live/LiveSky'
 import { Ocean } from './live/Ocean'
 import { NearPlane } from './NearPlane'
-import { Palms } from './Palms'
+import { Trees } from './Trees'
 import { PlaneBody } from './PlaneBody'
 import { PLANES } from './planes'
 import { Train } from './Train'
@@ -86,7 +86,7 @@ export function SkyScene({ variant = 'full' }: { variant?: 'full' | 'sky' }) {
             <NearPlane variant="full" />
           </div>
           <div className="scene-rail">
-            <Palms gap={17} />
+            <Trees gap={17} />
             <div className="rail-track" />
             <Train className="train--passing" />
           </div>

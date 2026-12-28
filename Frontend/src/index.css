@@ -1,43 +1,6 @@
 @import 'tailwindcss';
 
 :root {
-  --ink: #0b0b0c;
-  --ink-2: #3d3d3f;
-  --muted: #6b6b6f;
-  --line: #dededb;
-  --soft: #f3f3f0;
-  --paper: #ffffff;
-  --map: #e9ece8;
-  --water: #f4f6f4;
-  --accent: #1f7a4d;
-  --accent-dark: #125d38;
-  --accent-soft: #e8f3ec;
-  --band: #0b0b0c;
-  --band-ink: #ffffff;
-  --band-muted: #a5a5aa;
-  --band-line: #333333;
-  --highlight: #65bd8d;
-  --highlight-ink: #0b0b0c;
-  --button-hover: #303033;
-  --focus: rgba(31, 122, 77, 0.45);
-  --topbar: rgba(255, 255, 255, 0.92);
-  --card: #ffffff;
-  --card-line: #b8b8b4;
-  --display: 'Overpass Variable', 'Inter', system-ui, sans-serif;
-
-  /* Hero scene by day */
-  --sky-top: #5fa5dd;
-  --sky-mid: #a9d2f1;
-  --sky-low: #dcecf6;
-  --trail: rgba(255, 255, 255, 0.8);
-
-  --shadow: 0 12px 36px rgba(0, 0, 0, 0.13);
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 14px;
-}
-
-:root[data-theme='dark'] {
   color-scheme: dark;
   --ink: #eef3ff;
   --ink-2: #c9d4ee;
@@ -61,14 +24,20 @@
   --topbar: rgba(11, 20, 46, 0.88);
   --card: #14213f;
   --card-line: #33467a;
+  --display: 'Overpass Variable', 'Inter', system-ui, sans-serif;
 
-  /* Hero scene at night */
+  /* Hero scene */
   --sky-top: #070e24;
   --sky-mid: #172b5a;
   --sky-low: #3f5f95;
   --trail: rgba(200, 217, 255, 0.28);
+
   --shadow: 0 14px 40px rgba(3, 7, 20, 0.5);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
 }
+
 
 @layer base {
   * {

@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Palms } from './Palms'
+import { Trees } from './Trees'
 import { Train } from './Train'
 import { useScrollVariable } from './useScrollVariable'
 import './scene.css'
@@ -15,7 +15,7 @@ export function TrainPass() {
 
   return (
     <div ref={ref} className="train-pass" aria-hidden="true">
-      <Palms gap={9} />
+      <Trees gap={9} />
       <div className="rail-track" />
       <Train className="train--scrolled" />
     </div>

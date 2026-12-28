@@ -1,9 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { useTheme } from '../../../theme/useTheme'
-import coastDay from '../../../assets/scene/land-day.webp'
-import coastNight from '../../../assets/scene/land-night.webp'
-import seaDay from '../../../assets/scene/sea-day.webp'
-import seaNight from '../../../assets/scene/sea-night.webp'
+import coastPicture from '../../../assets/scene/land-night.webp'
+import seaPicture from '../../../assets/scene/sea-night.webp'
 import { SKY_HEIGHT, SKY_WIDTH, toDirection } from './atmosphere'
 import { BOATS, FLEET } from './boats'
 import { guardContext } from './context'
@@ -55,7 +52,6 @@ function moveBoat(element: HTMLElement, i: number, x: number, scene: SceneLayout
 export function Ocean({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const fleetRef = useRef<HTMLDivElement | null>(null)
-  const { theme } = useTheme()
   const [attempt, setAttempt] = useState(0)
 
   // Before the first paint, so no boat is ever seen anywhere but on the water
@@ -66,7 +62,7 @@ export function Ocean({ children }: { children: ReactNode }) {
     const hulls = new Float32Array(FLEET.length * 4)
     placeBoats(hulls, performance.now() / 1000)
     fleet.querySelectorAll<HTMLElement>('.boat').forEach((boat, i) => moveBoat(boat, i, hulls[i * 4], scene, 0, 0))
-  }, [theme])
+  }, [])
 
   useEffect(() => {
     const root = ref.current
@@ -76,7 +72,6 @@ export function Ocean({ children }: { children: ReactNode }) {
     if (!root || !fleet || !canvas || !gl || gl.isContextLost()) return
     const release = guardContext(canvas, gl, attempt, () => setAttempt((current) => current + 1))
 
-    const night = theme === 'dark'
     const pass = createPass(gl, OCEAN_FRAGMENT)
     // With float render support the driver can build mipmaps, which calms distant waves
     const mipmaps = gl.getExtension('EXT_color_buffer_float') !== null
@@ -101,7 +96,7 @@ export function Ocean({ children }: { children: ReactNode }) {
     let spare = new Float32Array(GRID * GRID * 4)
 
     // Decoding and shrinking the picture happens off the main thread
-    void fetch(night ? coastNight : coastDay)
+    void fetch(coastPicture)
       .then((response) => response.blob())
       .then((blob) => createImageBitmap(blob, { premultiplyAlpha: 'premultiply', resizeWidth: 1440, resizeHeight: 310 }))
       .then((bitmap) => {
@@ -118,7 +113,7 @@ export function Ocean({ children }: { children: ReactNode }) {
       scene = layout
       width = root.clientWidth
       height = root.clientHeight
-      void computeOnce({ type: 'sky', sunX: layout.sun.x, sunY: layout.sun.y, night }).then((sky) => {
+      void computeOnce({ type: 'sky', sunX: layout.sun.x, sunY: layout.sun.y, night: true }).then((sky) => {
         if (!active || scene !== layout) return
         gl.bindTexture(gl.TEXTURE_2D, skyTexture)
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, SKY_WIDTH, SKY_HEIGHT, 0, gl.RGBA, gl.FLOAT, sky)
@@ -199,7 +194,7 @@ export function Ocean({ children }: { children: ReactNode }) {
           uResolution: size,
           uDepth: height / unit,
           uTime: time,
-          uNight: night ? 1 : 0,
+          uNight: 1,
           uSun: toDirection(sun.x, sun.y),
           uShadow: shadow,
           uBoats: hulls,
@@ -217,19 +212,18 @@ export function Ocean({ children }: { children: ReactNode }) {
       release()
       for (const texture of [waves, skyTexture, coast]) gl.deleteTexture(texture)
     }
-  }, [theme, attempt])
+  }, [attempt])
 
   return (
     <>
-      <div ref={ref} key={`sea-${theme}-${attempt}`} className="scene-ocean">
-        <img src={theme === 'dark' ? seaNight : seaDay} alt="" className="scene-sea" fetchPriority="high" />
+      <div ref={ref} key={attempt} className="scene-ocean">
+        <img src={seaPicture} alt="" className="scene-sea" fetchPriority="high" />
         <canvas className="live-canvas" />
       </div>
       {children}
-      <div ref={fleetRef} key={`fleet-${theme}`} className="scene-fleet">
+      <div ref={fleetRef} className="scene-fleet">
         {FLEET.map((boat, i) => {
-          const { day, night, waterline, width } = BOATS[boat.kind]
-          const picture = theme === 'dark' ? night : day
+          const { picture, waterline, width } = BOATS[boat.kind]
           return (
             <div key={i} className="boat" style={{ zIndex: Math.round(3000 - boat.distance), width: layerWidth(width) }}>
               <img src={picture} alt="" style={{ transform: `translate(-50%, -${waterline * 100}%)` }} />
